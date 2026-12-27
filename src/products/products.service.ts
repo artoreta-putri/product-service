@@ -1,13 +1,8 @@
-
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
-
-import { CreateProductDto } from './dto/create-product.dto.js';
-import { UpdateProductDto } from './dto/update-product.dto.js';
-import { ProductResponseDto } from './dto/product-response.dto.js';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
+import { ProductResponseDto } from './dto/product-response.dto';
+import { UserClientService } from '../user-client/user-client.service';
 import { plainToInstance } from 'class-transformer';
 
 export interface Product {
@@ -17,7 +12,7 @@ export interface Product {
   price: number;
   stock: number;
   description?: string;
-  category?: string;
+  createdBy: number;
   createdAt: Date;
 }
 
@@ -31,36 +26,33 @@ export class ProductsService {
       price: 15000000,
       stock: 10,
       description: 'Laptop gaming',
-      category: 'electronics',
+      createdBy: 1,
       createdAt: new Date(),
     },
   ];
 
   private nextId = 2;
 
-  async findAll(
-    category?: string,
-    minPrice?: number,
-  ): Promise<ProductResponseDto[]> {
-    const filteredProducts = this.products.filter((product) => {
-      const matchesCategory =
-        !category || product.category === category;
+  constructor(private readonly userClientService: UserClientService) {}
 
-      const matchesMinPrice =
-        minPrice === undefined || product.price >= minPrice;
+  async findAll(): Promise<ProductResponseDto[]> {
+    return Promise.all(
+      this.products.map(async (product) => {
+        const user = await this.userClientService.findUserById(
+          product.createdBy,
+        );
 
-      return matchesCategory && matchesMinPrice;
-    });
-
-    return filteredProducts.map((product) =>
-      plainToInstance(ProductResponseDto, product, {
-        excludeExtraneousValues: true,
+        return plainToInstance(
+          ProductResponseDto,
+          { ...product, user },
+          { excludeExtraneousValues: true },
+        );
       }),
     );
   }
 
   async findOne(id: number): Promise<ProductResponseDto> {
-    const product = this.products.find((p) => p.id === id);
+    const product = this.products.find(p => p.id === id);
 
     if (!product) {
       throw new NotFoundException(
@@ -68,21 +60,25 @@ export class ProductsService {
       );
     }
 
-    return plainToInstance(ProductResponseDto, product, {
-      excludeExtraneousValues: true,
-    });
-  }
-
-  async create(
-    createProductDto: CreateProductDto,
-  ): Promise<ProductResponseDto> {
-    const existingProduct = this.products.find(
-      (p) => p.slug === createProductDto.slug,
+    const user = await this.userClientService.findUserById(
+      product.createdBy,
     );
 
-    if (existingProduct) {
-      throw new ConflictException(
-        `Slug ${createProductDto.slug} sudah digunakan`,
+    return plainToInstance(
+      ProductResponseDto,
+      { ...product, user },
+      { excludeExtraneousValues: true },
+    );
+  }
+
+  async create(createProductDto: CreateProductDto): Promise<ProductResponseDto> {
+    const userExists = await this.userClientService.validateUserExists(
+      createProductDto.createdBy,
+    );
+
+    if (!userExists) {
+      throw new BadRequestException(
+        `User dengan ID ${createProductDto.createdBy} tidak ditemukan`,
       );
     }
 
@@ -94,33 +90,23 @@ export class ProductsService {
 
     this.products.push(product);
 
-    return plainToInstance(ProductResponseDto, product, {
-      excludeExtraneousValues: true,
-    });
+    return plainToInstance(
+      ProductResponseDto,
+      product,
+      { excludeExtraneousValues: true },
+    );
   }
 
   async update(
     id: number,
     updateProductDto: UpdateProductDto,
   ): Promise<ProductResponseDto> {
-    const index = this.products.findIndex((p) => p.id === id);
+    const index = this.products.findIndex(p => p.id === id);
 
     if (index === -1) {
       throw new NotFoundException(
         `Produk dengan ID ${id} tidak ditemukan`,
       );
-    }
-
-    if (updateProductDto.slug) {
-      const existingProduct = this.products.find(
-        (p) => p.slug === updateProductDto.slug && p.id !== id,
-      );
-
-      if (existingProduct) {
-        throw new ConflictException(
-          `Slug ${updateProductDto.slug} sudah digunakan`,
-        );
-      }
     }
 
     this.products[index] = {
@@ -136,7 +122,7 @@ export class ProductsService {
   }
 
   async remove(id: number): Promise<void> {
-    const index = this.products.findIndex((p) => p.id === id);
+    const index = this.products.findIndex(p => p.id === id);
 
     if (index === -1) {
       throw new NotFoundException(

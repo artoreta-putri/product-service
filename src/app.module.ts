@@ -1,21 +1,14 @@
 import { Module } from '@nestjs/common';
-import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
-import { ProductsModule } from './products/products.module.js';
-
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+import { ProductsModule } from './products/products.module';
+import { UserClientModule } from './user-client/user-client.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
-  imports: [
-    ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
-      serviceId: 'product-service',
-    }),
-    ProductsModule,
-  ],
-  controllers: [AppController],
-  providers: [AppService],
+    imports: [
+        ProductsModule,
+        UserClientModule,
+        HealthModule,
+    ],
 })
 export class AppModule {}
+

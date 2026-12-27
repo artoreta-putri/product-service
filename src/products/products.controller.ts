@@ -1,55 +1,30 @@
-
 import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Put,
-  Param,
-  Delete,
-  HttpCode,
-  HttpStatus,
-  UseInterceptors,
-  ParseIntPipe,
-  Query,
-  ParseFloatPipe,
+  Controller, Get, Post, Put, Delete,
+  Param, Body, HttpCode, HttpStatus,
+  UseInterceptors, ParseIntPipe
 } from '@nestjs/common';
-
-import { ProductsService } from './products.service.js';
-import { CreateProductDto } from './dto/create-product.dto.js';
-import { UpdateProductDto } from './dto/update-product.dto.js';
-import { ProductResponseDto } from './dto/product-response.dto.js';
-import { TransformInterceptor } from '../common/interceptors/transform.interceptor.js';
-
+import { ProductsService } from './products.service';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
+import { ProductResponseDto } from './dto/product-response.dto';
+import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 @Controller('products')
 @UseInterceptors(TransformInterceptor)
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
-
+  constructor(private readonly productsService: ProductsService) { }
   @Get()
-  async findAll(
-    @Query('category') category?: string,
-    @Query('minPrice', new ParseFloatPipe({ optional: true }))
-    minPrice?: number,
-  ): Promise<ProductResponseDto[]> {
-    return this.productsService.findAll(category, minPrice);
+  async findAll(): Promise<ProductResponseDto[]> {
+    return this.productsService.findAll();
   }
-
   @Get(':id')
-  async findOne(
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<ProductResponseDto> {
+  async findOne(@Param('id', ParseIntPipe) id: number): Promise<ProductResponseDto> {
     return this.productsService.findOne(id);
   }
-
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(
-    @Body() createProductDto: CreateProductDto,
-  ): Promise<ProductResponseDto> {
+  async create(@Body() createProductDto: CreateProductDto): Promise<ProductResponseDto> {
     return this.productsService.create(createProductDto);
   }
-
   @Put(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -57,7 +32,6 @@ export class ProductsController {
   ): Promise<ProductResponseDto> {
     return this.productsService.update(id, updateProductDto);
   }
-
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {

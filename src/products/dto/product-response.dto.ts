@@ -1,24 +1,31 @@
 import { Expose } from 'class-transformer';
+import { UserData } from '../../user-client/user-client.service';
 
 export class ProductResponseDto {
-  @Expose()
-  readonly id: number;
+    @Expose()
+    readonly id: number;
 
-  @Expose()
-  readonly name: string;
+    @Expose()
+    readonly name: string;
 
-  @Expose()
-  readonly slug: string;
+    @Expose()
+    readonly slug: string;
 
-  @Expose()
-  readonly price: number;
+    @Expose()
+    readonly price: number;
 
-  @Expose()
-  readonly stock: number;
+    @Expose()
+    readonly stock: number;
 
-  @Expose()
-  readonly description?: string;
+    @Expose()
+    readonly description?: string;
 
-  @Expose()
-  readonly category?: string;
+    @Expose()
+    readonly createdBy: number;
+
+    @Expose()
+    readonly createdAt: Date;
+
+    @Expose()
+    readonly user?: UserData | null;
 }
